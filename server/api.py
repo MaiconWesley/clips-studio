@@ -825,7 +825,16 @@ def create_app(config: dict, settings_path: Path) -> FastAPI:
     # own name in the Host header, which this refuses.
     from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+    # Web (Coolify): ALLOWED_HOSTS lista os domínios aceitos, separados por
+    # vírgula. Sem a variável, só a máquina local — como sempre foi.
+    allowed = [h.strip() for h in os.environ.get(
+        "ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if h.strip()]
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed)
+    # Login obrigatório em tudo (páginas, APIs, mídia, downloads, WS).
+    # Adicionado por último = middleware mais externo. Ver server/auth.py.
+    from server.auth import AuthMiddleware
+
+    app.add_middleware(AuthMiddleware)
 
     # Read once: `git rev-parse` in a checkout is not free, and the version
     # cannot change while the process runs.
@@ -4331,6 +4340,15 @@ def create_app(config: dict, settings_path: Path) -> FastAPI:
         if saved_export is not None:
             return {"ok": True, "note": "restart serve to apply pipeline-level changes", "export": saved_export}
         return {"ok": True, "note": "restart serve to apply pipeline-level changes"}
+
+    # UI web compilada (Dockerfile copia o build do Vite para ui-dist/).
+    # Montada por último: as rotas da API têm prioridade, o resto é a
+    # interface. O login (AuthMiddleware) protege também estes arquivos.
+    ui_dist = Path(__file__).resolve().parent.parent / "ui-dist"
+    if ui_dist.is_dir():
+        from fastapi.staticfiles import StaticFiles
+
+        app.mount("/", StaticFiles(directory=ui_dist, html=True), name="ui")
 
     return app
 

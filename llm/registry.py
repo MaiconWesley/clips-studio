@@ -8,7 +8,6 @@ selectable here.
 """
 
 from llm.base import LLMBackend
-from llm.ollama_backend import OllamaBackend
 
 
 def create_backend(llm_config: dict) -> LLMBackend:
@@ -16,13 +15,11 @@ def create_backend(llm_config: dict) -> LLMBackend:
     provider, _, model = spec.partition("/")
 
     if provider == "ollama":
-        if not model:
-            raise ValueError(f"No model in LLM backend spec '{spec}' (expected e.g. 'ollama/gemma:7b')")
-        return OllamaBackend(
-            model=model,
-            host=llm_config.get("ollama_host", "http://localhost:11434"),
-            temperature=llm_config.get("temperature", 0.4),
-            num_ctx=llm_config.get("num_ctx", 8192),
+        # IA local removida: este deploy usa OpenRouter (OPENROUTER_API_KEY /
+        # OPENROUTER_MODEL nas variáveis de ambiente).
+        raise ValueError(
+            "Ollama não é mais usado. Configure OPENROUTER_API_KEY e "
+            "OPENROUTER_MODEL nas variáveis de ambiente."
         )
 
     from llm.signin import catalog as signin

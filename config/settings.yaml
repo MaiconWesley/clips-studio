@@ -2,7 +2,7 @@
 #   QUICK SETUP — edit these lines, ignore everything below
 # ==============================================================
 
-model: gemma:7b        # your AI model (see: python main.py models)
+model: openrouter/openai/gpt-4o-mini  # IA via OpenRouter (chave em OPENROUTER_API_KEY)
 channel: ""            # your channel, e.g. "@YourHandle"
 
 content_language: auto # language of the streams you clip: auto = detect per
@@ -43,7 +43,6 @@ llm:
   translation_model: ""
   temperature: 0.4
   num_ctx: 8192          # context window; raise for models that support more
-  ollama_host: http://localhost:11434
 
 whisper:
   model: auto           # auto = large-v3-turbo on an NVIDIA GPU, small on CPU.

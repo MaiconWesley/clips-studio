@@ -104,7 +104,13 @@ import type { Capabilities, FanOut, PlatformRow, UploadPostStatus } from './uplo
 import type { RemoteRenderState } from './remoteRender'
 import { sendAskingFirst, sendAskingFirstForNewFiles } from './projectExportPrompt'
 
-export const API_BASE = 'http://127.0.0.1:8765'
+// Web (clips.mwms.com.br): a UI é servida pelo próprio engine, mesma
+// origem — o cookie de login acompanha as chamadas. Electron (file://) e
+// Vite dev (5173) continuam falando com o engine local na 8765.
+export const API_BASE =
+  window.location.protocol.startsWith('http') && window.location.port !== '5173'
+    ? ''
+    : 'http://127.0.0.1:8765'
 
 /** What the Gaming / Reaction layout editor shows frames of. */
 export type LayoutSource = { clipId: number } | { url?: string; path?: string }

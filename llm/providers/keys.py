@@ -8,6 +8,7 @@ Stored as "ai_key_<provider>": the CI secret-file check rejects any tracked
 file named like a token, and these names can never trip it.
 """
 
+import os
 from pathlib import Path
 
 from core import secrets
@@ -26,7 +27,16 @@ def save_key(data_dir, provider: str, key: str, region: str = "") -> None:
     secrets.save(Path(data_dir), _name(provider), payload)
 
 
+def _env_key(provider: str) -> str:
+    """Chave vinda do ambiente (Coolify): OPENROUTER_API_KEY etc.
+    Tem prioridade sobre a chave salva na interface."""
+    return os.environ.get(f"{provider.upper()}_API_KEY", "").strip()
+
+
 def load_key(data_dir, provider: str) -> str:
+    env = _env_key(provider)
+    if env:
+        return env
     payload = secrets.load(Path(data_dir), _name(provider)) or {}
     return str(payload.get("api_key") or "")
 
@@ -41,12 +51,15 @@ def load_region(data_dir, provider: str) -> str:
 def resolve(data_dir, spec):
     """(spec at the address the saved key works at, key). The key is "" when
     none is saved; callers say so in their own words."""
+    env = _env_key(spec.id)
+    if env:
+        return spec, env
     payload = secrets.load(Path(data_dir), _name(spec.id)) or {}
     return spec.in_region(str(payload.get("region") or "")), str(payload.get("api_key") or "")
 
 
 def has_key(data_dir, provider: str) -> bool:
-    return secrets.has(Path(data_dir), _name(provider))
+    return bool(_env_key(provider)) or secrets.has(Path(data_dir), _name(provider))
 
 
 def wipe_key(data_dir, provider: str) -> bool:

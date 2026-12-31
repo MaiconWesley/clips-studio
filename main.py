@@ -100,18 +100,16 @@ def load_config(path: Path) -> dict:
     if privacy in ("public", "unlisted", "private"):
         config.setdefault("upload", {})["privacy"] = privacy
 
-    # Environment overrides. Containers cannot edit settings.yaml — Ollama
-    # lives at a service name rather than localhost, and the data directory
-    # is a mounted volume. These let a compose file say so without anyone
-    # hand-editing config that is checked into the repo.
-    #
-    # The desktop app uses the same door: it starts its own bundled Ollama on
-    # a private port so it cannot collide with one the creator already runs,
-    # and passes the address in here rather than rewriting settings.yaml
-    # underneath them.
-    ollama_host = os.environ.get("CLIPS_STUDIO_OLLAMA_HOST")
-    if ollama_host:
-        config.setdefault("llm", {})["ollama_host"] = ollama_host.rstrip("/")
+    # Environment overrides. Containers cannot edit settings.yaml, and the
+    # data directory is a mounted volume. These let a compose file say so
+    # without anyone hand-editing config that is checked into the repo.
+    # IA via OpenRouter (sem IA local/Ollama): a chave vem de
+    # OPENROUTER_API_KEY (llm/providers/keys.py lê do ambiente) e o modelo
+    # de OPENROUTER_MODEL. Com qualquer um dos dois definidos, o backend é
+    # o OpenRouter, por cima do settings.yaml.
+    if os.environ.get("OPENROUTER_API_KEY") or os.environ.get("OPENROUTER_MODEL"):
+        model = os.environ.get("OPENROUTER_MODEL", "openai/gpt-4o-mini").strip()
+        config.setdefault("llm", {})["backend"] = f"openrouter/{model}"
 
     data_dir = os.environ.get("CLIPS_STUDIO_DATA_DIR")
     if data_dir:
@@ -301,7 +299,7 @@ def main() -> int:
             # every urllib HTTPS call down with it (#280). No-op otherwise.
             install_tolerant_https_default()
             if args.host != "127.0.0.1":
-                print(f"  WARNING: binding {args.host} — this API has no authentication.")
+                print(f"  Binding {args.host} — login obrigatório ativo (server/auth.py).")
             uvicorn.run(create_app(config, args.config), host=args.host, port=args.port)
             return 0
 
